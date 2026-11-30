@@ -3,12 +3,13 @@
  *
  * The model calls `mcp__self-compact__compact` as its turn's last tool call. Once that turn ends,
  * the mod runs the compaction `/compact` runs (`$.session.compact`), then submits the model's
- * resume line as the next prompt; with no resume line, the session waits for the user. A turn that starts before the compaction can (a queued
- * notification, a typed prompt) pushes it to that turn's end; an interrupted turn cancels it.
- * A prompt that queues while the compaction runs (a sub-agent's report) takes the next turn, and
- * the resume line follows it.
+ * resume line as the next prompt; with no resume line, the session waits for the user. A turn that
+ * starts before the compaction can (a queued notification, a typed prompt) pushes it to that turn's
+ * end; an interrupted turn cancels it. A plugin's prompt waits for the session to go idle, so a
+ * prompt that enters while the compaction runs (a sub-agent's report) would take the next turn
+ * ahead of the resume line: the line goes in with that prompt as context instead.
  */
-import type { EngineInterface, Register } from 'claude-code'
+import type { EngineInterface, Register, SessionCompactResult } from 'claude-code'
 
 const TOOL = 'compact'
 
@@ -19,14 +20,18 @@ const TOOL = 'compact'
 const DEFAULT_INSTRUCTIONS =
   "If the conversation holds a Compaction Snapshot, treat it as the session's own notes: let it guide the summary, not stand in for it. Keep what the conversation shows matters even where the snapshot left it out. Check the snapshot against the conversation; where a path, status, or decision in it is wrong or stale, go with the conversation and name the mismatch in the summary. Keep file paths and identifiers exact."
 
-/** Follows every resume line, since the line lands a turn late whenever another prompt queued during the compaction. */
+/** Follows a resume line submitted as its own prompt, in case another turn still ran first. */
 const RESUME_NOTE =
   'This line was written before the compaction. If another turn has run since, check it against where the work stands now and carry on from there.'
+
+/** Leads a resume line sent as context on a prompt that entered while the compaction ran. */
+const RIDE_NOTE =
+  'Before the compaction, the session wrote the line below to continue with. It came in with the message above instead of after it: handle that message, then carry on from this line wherever the message leaves the plan unchanged.'
 
 /** Turn ends a scheduled compaction may wait through before it is dropped. */
 const MAX_ATTEMPTS = 3
 
-type Job = { instructions: string; resume?: string; attempts: number }
+type Job = { instructions: string; resume?: string; attempts: number; isCompacting?: boolean }
 
 /** The compaction the model asked for, until it runs, is cancelled, or gives up. */
 let pending: Job | undefined
@@ -39,17 +44,23 @@ function finish($: EngineInterface, notice?: string) {
 
 async function compact($: EngineInterface, job: Job) {
   job.attempts += 1
+  job.isCompacting = true
   $.ui.status('self-compact: compacting')
+  let out: SessionCompactResult
   try {
-    const out = await $.session.compact({ instructions: job.instructions })
-    if (out.skip !== undefined) return finish($, `skipped (${out.skip})`)
-    finish($)
-    if (job.resume) await $.prompt.submit({ text: `${job.resume}\n\n${RESUME_NOTE}` })
+    out = await $.session.compact({ instructions: job.instructions })
   } catch (error) {
     $.ui.log(`compaction attempt ${job.attempts} refused: ${String(error)}`, { to: 'debug' })
     if (job.attempts >= MAX_ATTEMPTS) return finish($, `gave up after ${job.attempts} tries (${String(error)})`)
     $.ui.status('self-compact: waiting for the turn to end')
+    return
+  } finally {
+    job.isCompacting = false
   }
+  if (out.skip !== undefined) return finish($, `skipped (${out.skip})`)
+  finish($)
+  // Unset when a prompt that entered during the compaction already carried it.
+  if (job.resume) await $.prompt.submit({ text: `${job.resume}\n\n${RESUME_NOTE}` })
 }
 
 export const register: Register = on => {
@@ -95,6 +106,25 @@ export const register: Register = on => {
     return {
       result: `Compaction scheduled: it runs once this turn ends, and ${after}. End the turn now, with no further tool calls.`,
     }
+  })
+
+  // The engine starts a prompt queued during the compaction before the resume line's submit runs.
+  on('prompt.submit', async ($, e, next) => {
+    const job = pending
+    const line = job?.isCompacting ? job.resume : undefined
+    // A slash command's turn is the command's own; the line waits for the submit.
+    if (!job || !line || e.command) return next(e)
+    const entry = `${RIDE_NOTE}\n\n${line}`
+    job.resume = undefined
+    const entered = await next({ ...e, context: [...(e.context ?? []), entry] })
+    if (entered.context?.includes(entry)) {
+      $.ui.toast('self-compact: the resume line went in with the prompt that took the next turn')
+      return entered
+    }
+    // Dropped, or entered without the line: it goes back to the submit that follows the compaction.
+    if (job.isCompacting) job.resume = line
+    else await $.prompt.submit({ text: `${line}\n\n${RESUME_NOTE}` })
+    return entered
   })
 
   on('turn.complete', async ($, e, next) => {
