@@ -9,7 +9,7 @@ const TOOL = 'mcp__self-compact__compact'
 
 /**
  * Stands in for the engine beneath the mod: records compactions and prompts, fails the first
- * `failures` compactions, runs `during` inside each compaction, and drops a prompt reading `blocked`.
+ * `failures` compactions, and runs `during` inside each compaction.
  */
 function engine(on: On, failures = 0, during?: () => Promise<unknown>) {
   const clock = mock.clock(on)
@@ -29,7 +29,6 @@ function engine(on: On, failures = 0, during?: () => Promise<unknown>) {
     return { messages: [{ role: 'user', text: 'summary', toolUses: [] }] }
   })
   on('prompt.submit', (_$, e) => {
-    if (e.text === 'blocked') return { drop: 'blocked' }
     submitted.push(e.text)
     return { text: e.text, ...(e.context && { context: e.context }) }
   })
@@ -49,7 +48,7 @@ test('compacts once the turn ends, then submits the resume line', async ($, on) 
   await clock.settle()
   expect(compacted).toEqual([expect.stringContaining('Compaction Snapshot')])
   expect(submitted).toEqual([
-    'carry on with step 4\n\nThis line was written before the compaction. If another turn has run since, check it against where the work stands now and carry on from there.',
+    'carry on with step 4\n\nThis line was written before the compaction. Messages that arrived while it ran may come with it in this turn: handle them too, check this line against where the work stands now, and carry on from there.',
   ])
 })
 
@@ -75,7 +74,7 @@ test('adds the given instructions to the default', async ($, on) => {
   expect(compacted[0]).toEndWith('Keep file paths and identifiers exact.\n\nkeep the plan')
 })
 
-test('a prompt that enters during the compaction carries the resume line, and nothing follows it', async ($, on) => {
+test('a prompt that queues during the compaction passes untouched, and the resume line still follows', async ($, on) => {
   const report = '<task-notification>stub returned</task-notification>'
   let entered: PromptSubmitResult | undefined
   const { clock, compacted, submitted } = engine(on, 0, async () => {
@@ -86,19 +85,8 @@ test('a prompt that enters during the compaction carries the resume line, and no
   await turnEnds($)
   await clock.settle()
   expect(compacted.length).toBe(1)
-  expect(entered?.context).toEqual([expect.stringMatching(/^Before the compaction.*\n\ncarry on with step 4$/s)])
-  expect(submitted).toEqual([report])
-})
-
-test('a prompt dropped during the compaction leaves the resume line to follow it', async ($, on) => {
-  const { clock, submitted } = engine(on, 0, () =>
-    $.prompt.submit({ text: 'blocked', origin: { kind: 'task-notification' }, wait: false }),
-  )
-  await start($)
-  await $.tool.call({ tool: TOOL, resume: 'carry on with step 4' })
-  await turnEnds($)
-  await clock.settle()
-  expect(submitted).toEqual([expect.stringMatching(/^carry on with step 4\n\nThis line was written/)])
+  expect(entered?.context).toBeUndefined()
+  expect(submitted).toEqual([report, expect.stringMatching(/^carry on with step 4\n\nThis line was written/)])
 })
 
 test('a refused compaction waits for the next turn to end', async ($, on) => {
