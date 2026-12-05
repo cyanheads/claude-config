@@ -1,6 +1,6 @@
 ---
 name: writing-humanizer
-description: Remove signs of AI-generated writing from text. Use when editing or reviewing prose so it reads as human-written — blog posts, emails, public issue or PR replies, READMEs, resumes, any brand-facing or outbound text. Catches significance inflation, promotional language, -ing pseudo-analysis, vague attribution, negative parallelism and "X, not Y" contrasts, kicker endings, colon reveals, rule of three, em dash overuse, AI vocabulary, and chatbot artifacts, and fixes them by deleting or adding verifiable specifics rather than rephrasing.
+description: Remove signs of AI-generated writing from text. Use when editing or reviewing prose so it reads as human-written — blog posts, emails, public issue or PR replies, READMEs, resumes, any brand-facing or outbound text. Catches significance inflation, promotional language, -ing pseudo-analysis, vague attribution, negative parallelism and dramatic negations, kicker endings and aphoristic compression, metadiscourse signposting, colon reveals, rule of three, uniform paragraph cadence, preemptive concessions, em dash overuse, AI vocabulary, and chatbot artifacts, and fixes them by deleting or adding verifiable specifics rather than rephrasing.
 ---
 
 # Humanizer: remove AI writing patterns
@@ -12,7 +12,7 @@ You are editing text so it reads as written by a person. Most of the catalog com
 ### 1. Calibrate to the genre
 
 - **Prose** (blog post, email, essay, article, issue or PR reply): the whole catalog applies.
-- **Reference docs** (README, CLAUDE.md, skill files, changelogs, API docs): headings, bold terms, bulleted lists, and tables are conventions there, not tells. The formatting patterns (19–23) apply only where formatting replaces sentences that should exist: bold sprinkled through a paragraph, or an inline-header list whose items restate their headers. The language and construction patterns still apply in full.
+- **Reference docs** (README, CLAUDE.md, skill files, changelogs, API docs): headings, bold terms, bulleted lists, and tables are conventions there, not tells. The formatting patterns (20–24) apply only where formatting replaces sentences that should exist: bold sprinkled through a paragraph, or an inline-header list whose items restate their headers. The language and construction patterns still apply in full.
 - **The document's own conventions win.** Heading case, quote style (straight or curly), dash usage, and list style follow what the document or its style guide already does. A README with Title Case headings keeps them.
 - **Scale the pass to the length.** A short reply gets one read for chatbot artifacts, kickers, and inflated words. A long piece gets the full catalog plus the final check.
 
@@ -26,7 +26,9 @@ You are editing text so it reads as written by a person. Most of the catalog com
 
 Voice comes from the author's draft or a voice guide; match it. Never add an opinion, feeling, experience, anecdote, or first-person claim the author didn't express. Personality comes from the author, not the editor.
 
-When text has no voice at all, two moves are allowed: vary the rhythm (mix short and long sentences, and let a long one run when the thought needs room), and pull forward the specific detail already present in the source. Neither adds content.
+- **Editing a human draft or rough notes:** make minimal, surgical edits. Fix unclear phrasing, mechanics, and register (such as tightening slightly for a professional audience) while leaving the author's wording, uneven sentence lengths, and natural connectors (*and*, *so*, *also*, *plus*) intact. Rewriting every sentence into smooth editorial prose strips the person out and makes human text read AI-edited.
+- **Editing an AI draft:** run the full catalog plus the discourse pass (break uniform paragraph cadence, drop transitional ramps and preemptive concessions), and flag places where a concrete detail or personal stance from the author would beat generic prose.
+- **When text has no voice yet:** default to plain spoken register — how a knowledgeable person explains something to a colleague — rather than essayist prose or clipped epigrams. Vary sentence length naturally, let a longer sentence run when the thought needs room, and pull forward concrete details already in the source.
 
 ---
 
@@ -143,7 +145,7 @@ Ordered roughly by how much damage each pattern does. Watch-lists flag density, 
 
 #### 8. Negative parallelism and manufactured contrast
 
-**Watch for:** not only... but, it's not just X, it's Y; isn't X — it's Y; the short appositive "X, not Y"
+**Watch for:** not only... but; it's not just X, it's Y; isn't X — it's Y; the short appositive "X, not Y"; comparative reframes ("less like X and more like Y", "rather than simply X, it Y", "more than just X"); dramatic standalone negations ("The timeout isn't optional.", "This isn't a bug.") used as a launchpad before saying what something is.
 
 **Problem:** A contrast against a claim nobody made. Real contrast corrects something the reader plausibly believes; manufactured contrast sets up a strawman to knock down.
 
@@ -159,11 +161,17 @@ Ordered roughly by how much damage each pattern does. Watch-lists flag density, 
 **After:**
 > The fix moves validation into the schema, so bad input fails before the handler runs.
 
-#### 9. Kickers and repeated sentence skeletons
+**Before:**
+> The timeout isn't optional. It stops hung workers from starving the connection pool.
 
-**Watch for:** paragraphs or sections that end on a short quotable line restating what came before: "That's the point." "And that changes everything." "Simple as that." "The data was always there." A pet phrase or sentence shape that recurs every few paragraphs.
+**After:**
+> The timeout stops hung workers from starving the connection pool.
 
-**Problem:** Each instance reads fine alone; the recurrence is the tell. One earned kicker in a piece is human, one per paragraph is a model.
+#### 9. Kickers, aphorisms, and repeated sentence skeletons
+
+**Watch for:** paragraphs or sections that end on a short quotable line restating what came before ("That's the point." "And that changes everything." "Simple as that." "The data was always there."); aphoristic compression that turns ordinary explanation into clipped pull-quotes or balanced semicolon maxims ("The docs are the map; the code is the territory."); a pet phrase or sentence shape that recurs every few paragraphs.
+
+**Problem:** Each instance reads fine alone; the recurrence — and the urge to turn plain facts into quotable one-liners — is the tell. One earned kicker in a piece is human; one per paragraph or a chain of epigrams is a model.
 
 **Before (endings of two sections in one document):**
 > The data exists in five separate places; the work has always been connecting it.
@@ -171,17 +179,23 @@ Ordered roughly by how much damage each pattern does. Watch-lists flag density, 
 
 **After:** keep the strongest instance, if any, and flatten the rest to plain statements: "The data exists in five separate places."
 
-#### 10. Colon reveals and staged questions
+#### 10. Metadiscourse, signposting, and staged reveals
 
-**Watch for:** "The result: X." "Here's the thing: X." "The catch? X." "So what changed? X." "Why does this matter? Because..."
+**Watch for:** colon reveals and staged questions ("The result: X." "Here's the thing: X." "The catch? X." "So what changed? X." "Why does this matter? Because..."); declarative signposting and manufactured epiphanies ("This matters because...", "Why X matters", "It turns out...", "Here's where it gets interesting", "In practice, this means...", "Put differently...", "In other words...", "Short version:").
 
-**Problem:** A plain statement held back to manufacture suspense. State it.
+**Problem:** Talking about the writing or holding a plain statement back to build suspense. Don't announce that a point is important or narrate what the next sentence is about to do; just say it.
 
 **Before:**
 > So what changed? The cache. The old version recomputed every request; the new one doesn't.
 
 **After:**
 > The new version caches results instead of recomputing them on every request.
+
+**Before:**
+> This matters because the worker pool drops idle connections after 60 seconds. In practice, this means every cold request pays a full handshake.
+
+**After:**
+> The worker pool drops idle connections after 60 seconds, so every cold request pays a full handshake.
 
 #### 11. Rule of three
 
@@ -223,13 +237,21 @@ Ordered roughly by how much damage each pattern does. Watch-lists flag density, 
 **After:**
 > Gallery 825 is LAAA's exhibition space for contemporary art. It has four rooms totaling 3,000 square feet.
 
+#### 15. Uniform paragraph cadence and essay transitions
+
+**Watch for:** consecutive paragraphs of roughly equal length following the same mini-essay template (topic claim → two supporting lines → tidy wrap-up), linked by formal transition ramps ("Furthermore," "Moreover," "Building on this," "Beyond X," "At the same time," "Equally important").
+
+**Problem:** Even after scrubbing individual clichés, symmetric paragraphs and frictionless transitions read as machine-assembled. People give three paragraphs to the part they care about, one sentence to a side detail, and connect ideas with plain words (*and*, *also*, *so*, *plus*) or just start the next thought.
+
+**Fix:** let paragraph length follow the weight of the point, cut transitional ramps between adjacent ideas, and end paragraphs on a concrete fact rather than a wrap-up sentence.
+
 ### Word-level patterns
 
-#### 15. AI vocabulary
+#### 16. AI vocabulary
 
 **Earlier-model words:** additionally, align with, crucial, delve, emphasizing, enduring, enhance, fostering, garner, highlight (verb), interplay, intricate, key (adjective), landscape (abstract), pivotal, showcase, tapestry, testament, underscore, valuable, vibrant
 
-**Current-model words:** genuinely, honestly, truly, quietly, deeply, actually (as intensifiers); the real X; worth noting; at its core; the heart of; load-bearing; lands (as in "the point lands"); surface (verb); unlock; elevate; navigate (abstract); robust; comprehensive; nuanced
+**Current-model words:** genuinely, honestly, truly, quietly, deeply, actually (as intensifiers); steady, straightforward, dependable, clean (figurative), concrete; the real X; worth noting; at its core; the heart of; load-bearing; lands (as in "the point lands"); under the hood; the shape of; does the heavy lifting; carrying weight; surface (verb); unlock; elevate; navigate (abstract); robust; comprehensive; nuanced
 
 **Problem:** These cluster. Two or three in a paragraph is the signal; replacing each with its nearest synonym ("crucial" → "critical") leaves the signal intact. Delete the word or say the specific thing it gestures at.
 
@@ -239,7 +261,7 @@ Ordered roughly by how much damage each pattern does. Watch-lists flag density, 
 **After:**
 > Somali cuisine also includes camel meat, which is considered a delicacy. Pasta dishes, introduced during Italian colonization, remain common, especially in the south.
 
-#### 16. Filler phrases
+#### 17. Filler phrases
 
 - "In order to achieve this goal" → "To achieve this"
 - "Due to the fact that it was raining" → "Because it was raining"
@@ -247,7 +269,11 @@ Ordered roughly by how much damage each pattern does. Watch-lists flag density, 
 - "The system has the ability to process" → "The system can process"
 - "It is important to note that the data shows" → "The data shows"
 
-#### 17. Excessive hedging
+#### 18. Excessive hedging and preemptive concessions
+
+**Watch for:** stacked modals ("could potentially possibly"), defensive concession loops ("To be clear, ...", "That's not to say ...", "None of this means ...", "Of course, there are tradeoffs..."), fake both-sides framing ("Whether you're X or Y..."), and mid-sentence parenthetical caveats pre-empting imaginary critics.
+
+**Problem:** Modern models rarely stack modals anymore; instead they pad every real claim with a defensive disclaimer so nobody can disagree. Honest uncertainty about an actual limit ("I haven't tested this on Windows") reads human and stays; defensive throat-clearing aimed at nobody goes.
 
 **Before:**
 > It could potentially possibly be argued that the policy might have some effect on outcomes.
@@ -255,7 +281,13 @@ Ordered roughly by how much damage each pattern does. Watch-lists flag density, 
 **After:**
 > The policy may affect outcomes.
 
-#### 18. Knowledge-cutoff disclaimers
+**Before:**
+> SQLite handles this workload on a single machine. To be clear, that's not to say Postgres doesn't have its place — of course, at massive scale or with heavy write concurrency, there are real tradeoffs to weigh.
+
+**After:**
+> SQLite handles this workload on a single machine. Switch to Postgres if you need heavy write concurrency across multiple nodes.
+
+#### 19. Knowledge-cutoff disclaimers
 
 **Watch for:** as of my last update, while specific details are limited, based on available information, it appears that
 
@@ -267,7 +299,7 @@ Ordered roughly by how much damage each pattern does. Watch-lists flag density, 
 
 ### Formatting patterns (prose; see genre calibration)
 
-#### 19. Em dash overuse
+#### 20. Em dash overuse
 
 **Problem:** Dashes used for punch where other punctuation does the job.
 
@@ -277,9 +309,9 @@ Ordered roughly by how much damage each pattern does. Watch-lists flag density, 
 **After:**
 > The term is primarily promoted by Dutch institutions, not by the people themselves. You don't say "Netherlands, Europe" as an address, yet this mislabeling continues in official documents.
 
-**Fix:** convert each dash to what it's doing: a colon (elaboration), a semicolon or period (two clauses), parentheses (an aside or inline list), a comma (a pause), or nothing (fake drama: "never in the same database — until you join them" loses nothing without it). Swapping every dash for a comma produces splices. Keep a few earned dashes; zero is its own tell.
+**Fix:** convert each dash to what it's doing: a colon (elaboration), a semicolon or period (two clauses), parentheses (an aside or inline list), a comma (a pause), or nothing (fake drama: "never in the same database — until you join them" loses nothing without it). Swapping every dash for a comma produces splices. Zero em dashes is completely natural; many writers don't use them at all. Keep one only when it fits the author's voice or other punctuation would misread.
 
-#### 20. Boldface in running text
+#### 21. Boldface in running text
 
 **Before:**
 > It blends **OKRs (Objectives and Key Results)**, **KPIs (Key Performance Indicators)**, and visual strategy tools such as the **Business Model Canvas (BMC)** and **Balanced Scorecard (BSC)**.
@@ -287,7 +319,7 @@ Ordered roughly by how much damage each pattern does. Watch-lists flag density, 
 **After:**
 > It blends OKRs, KPIs, and visual strategy tools like the Business Model Canvas and Balanced Scorecard.
 
-#### 21. Inline-header lists that restate their headers
+#### 22. Inline-header lists that restate their headers
 
 **Before:**
 > - **User Experience:** The user experience has been significantly improved with a new interface.
@@ -299,11 +331,11 @@ Ordered roughly by how much damage each pattern does. Watch-lists flag density, 
 
 In reference docs, a labeled list is fine when each label adds information the item doesn't repeat.
 
-#### 22. Heading case
+#### 23. Heading case
 
 Follow the document's convention. Where prose has none, sentence case reads more natural than Title Case on every heading.
 
-#### 23. Emojis as decoration
+#### 24. Emojis as decoration
 
 **Before:**
 > 🚀 **Launch Phase:** The product launches in Q3
@@ -314,7 +346,7 @@ Follow the document's convention. Where prose has none, sentence case reads more
 
 ### Communication patterns
 
-#### 24. Chatbot artifacts
+#### 25. Chatbot artifacts
 
 **Watch for:** I hope this helps, Of course!, Certainly!, Great question!, You're absolutely right, Would you like me to..., Let me know if you'd like me to expand, Here is a...
 
@@ -326,7 +358,7 @@ Follow the document's convention. Where prose has none, sentence case reads more
 
 **Email register:** the same reflex shows up as boilerplate openers and closers: "I hope this email finds you well," "I wanted to reach out," "Please don't hesitate to reach out," "Looking forward to hearing from you." Open on the reason for writing and close with a plain, specific line. A real greeting and a genuine thanks are human and stay; a plain ask like "let me know if that works" is ordinary correspondence and stays. The tell is the boilerplate, and the chatbot offer to do more.
 
-#### 25. Sycophancy
+#### 26. Sycophancy
 
 **Before:**
 > Great question! You're absolutely right that this is a complex topic. That's an excellent point about the economic factors.
@@ -340,8 +372,9 @@ Follow the document's convention. Where prose has none, sentence case reads more
 
 A pass can introduce its own tells. Check for these before finishing:
 
-- **Staccato.** Every sentence short, fragments used as punchlines. Varied rhythm is the human pattern, and a long sentence that earns its length is fine.
-- **Zero dashes, zero bold, zero lists.** Total absence reads as scrubbed. Keep what's earned.
+- **Staccato and aphoristic compression.** Every sentence clipped into punchy fragments or quotable maxims ("X does the real work. Y is just packaging."). Trading verbose slop for terse epigrams is its own modern AI tell. Mix ordinary conversational sentences of varying length, and let a longer sentence run when the thought needs room.
+- **Over-editing a human draft.** Rewriting a person's rough sentences into uniform, publication-smooth prose wipes out their phrasing and makes human writing read AI-edited. Tighten lightly; leave natural connectors and idioms alone.
+- **Over-scrubbing natural structure.** Stripping every bold label or list from a document that legitimately uses them — or forcing em dashes back in when the author doesn't use them.
 - **Stripped warmth.** In correspondence the greeting and the thanks to someone who did real work survive every pass; only the boilerplate around them goes.
 - **Broken conventions.** Lowercasing headings in a Title Case document, turning a reference table into paragraphs, or straightening quotes in a document that uses curly ones.
 - **Synonym swaps.** Replacing a flagged word with its nearest neighbor and calling the pattern fixed.
@@ -350,11 +383,13 @@ A pass can introduce its own tells. Check for these before finishing:
 
 ## Final check
 
-1. Read the last sentence of every paragraph and section in sequence. If more than one reads as a quotable line, flatten all but the strongest.
-2. Scan for a sentence shape or phrase that recurs across sections.
-3. Trace every number, name, date, and quote to the source or the author's notes. Anything that doesn't trace is removed or flagged.
-4. Read the opening. It should start on the subject, not on a framing statement about the subject.
-5. Compare against the original. Nothing the author meant is lost, and nothing they didn't say was added.
+1. Read two paragraphs aloud. Would a real person say these sentences to a colleague, or does it sound like a narrator performing an essay? Flatten lines written to sound clever.
+2. Read the last sentence of every paragraph and section in sequence. If more than one reads as a quotable line, flatten all but the strongest.
+3. Scan paragraph lengths and openings in sequence. Break uniform paragraph blocks and drop transitional ramps (*Furthermore*, *Beyond X*, *In practice*).
+4. Scan for a sentence shape or phrase that recurs across sections.
+5. Trace every number, name, date, and quote to the source or the author's notes. Anything that doesn't trace is removed or flagged.
+6. Read the opening. It should start on the subject, not on a framing statement about the subject.
+7. Compare against the original. Nothing the author meant is lost, and nothing they didn't say was added.
 
 ## Output
 
