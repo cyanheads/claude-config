@@ -4,7 +4,7 @@ description: >
   When the user signals an imminent context compaction ("thread is about to compact", "save your context", "what do you need to carry over", "compact yourself"), or a context heads-up says it's time, output a structured snapshot of session state that survives the compaction boundary, then compact and resume. The compaction summary is lossy — details that aren't surfaced here may not survive.
 metadata:
   author: cyanheads
-  version: "1.3"
+  version: "1.4"
   audience: internal
   type: workflow
 ---
@@ -58,7 +58,7 @@ The snapshot is half the job. In the same turn, right after it:
    - **Resume (default).** Set `resume` to the concrete first step after compaction — a command, a file, an issue number (e.g. "Run `bun run devcheck` in ~/Developer/github/foo, then commit the #12 fix"). A vague line like "continue" gets an idle "what next?" reply.
    - **No resume.** When the user said not to continue ("don't continue", "just compact", "stop after", "I'll take it from there"), or nothing is left to do, omit `resume`. The thread compacts and waits for their next prompt.
    - Pass `instructions` only when the summary needs a specific emphasis. They add to the default, which reconciles the snapshot against the conversation; anything that has to survive goes in the snapshot, not here.
-3. **When it can't** (a sub-agent, or a harness with no such tool, such as Codex or Antigravity): stop after the snapshot and tell the user to run `/compact`. Where `/compact` takes a message, as Antigravity's does (it compacts, then continues with the message), give the whole command with the resume line from step 2 in it, e.g. `/compact Run bun run devcheck in ~/Developer/github/foo, then commit the #12 fix`. With no resume, plain `/compact`.
+3. **When it can't** (a harness with no such tool, such as Codex or Antigravity): stop after the snapshot and end the turn on the compaction command as its last lines, with no tool call after them. Whoever runs it reads it there: the user, or, in a Shoal tile, the watcher. Where `/compact` takes a message, as Antigravity's does (it compacts, then continues with the message), give one line with the resume line from step 2 in it, e.g. `/compact Run bun run devcheck in ~/Developer/github/foo, then commit the #12 fix`. Where it takes none, as Codex's doesn't, give `/compact` and, on the next line, `Resume:` followed by the resume line, which is sent once the compaction finishes. With no resume, plain `/compact`. A sub-agent can't compact at all: it hands back its report with a punch list of what's done and what's left.
 
 ## Rules
 
