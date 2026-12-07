@@ -6,8 +6,9 @@
  * writes + output. Between tool batches (`classic.PostToolBatch`) and on the next prompt
  * (`classic.UserPromptSubmit`), a thread past a band it hasn't been told about gets one note as
  * additional context: the main thread to compact at a natural pause, a sub-agent (which can't
- * compact) to wrap up and hand back a punch list. A band re-arms once the figure drops back below
- * it, as it does after a compaction.
+ * compact) to wrap up and then, at its stop band, hand back a punch list. The main thread and
+ * sub-agents have their own shares. A band re-arms once the figure drops back below it, as it does
+ * after a compaction.
  */
 import { update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
@@ -19,6 +20,9 @@ const MAIN = 'main'
 type Shares = { headsUp: number; overdue: number; ceiling: number }
 
 type Note = (k: number, ceilingK: number) => string
+
+/** Where a kind of thread is noted, and what it is told. */
+type Policy = { shares: Shares; notes: Record<ContextHeadsUpBand, Note> }
 
 const howToCompact =
   `At the pause: run the compact-prep skill if this session has it, put anything its snapshot holds that ` +
@@ -40,18 +44,18 @@ const MAIN_NOTES: Record<ContextHeadsUpBand, Note> = {
     `Either way, compact before starting anything new, and never past ${ceilingK}k. ${howToCompact}`,
 }
 
+/** A sub-agent's `overdue` band is its hard stop, and `ceilingK` is where that stop sits. */
 const SUB_AGENT_NOTES: Record<ContextHeadsUpBand, Note> = {
-  'heads-up': k =>
+  'heads-up': (k, stopK) =>
     `Context heads-up: you're a sub-agent at ${k}k tokens, and a sub-agent can't compact. Finish what you're ` +
     `on, plus anything small that closes out the task, but don't start a new large piece of work. If the task ` +
     `still needs one, stop at a clean point, leave the files you touched coherent, and hand back your report: ` +
     `open it by saying you stopped at your context heads-up, and include a punch list of what's done and ` +
-    `what's left, precise enough for a fresh agent to pick up.`,
+    `what's left, precise enough for a fresh agent to pick up. Past ${stopK}k you stop, however close the task is.`,
   overdue: k =>
-    `Context overdue: you're a sub-agent at ${k}k tokens. If the task is a few steps from done, finish it and ` +
-    `hand back as normal; a fresh agent would cost more than those steps. Otherwise stop now, without starting ` +
-    `another step: finish or revert the edit in progress, then hand back your report, opening with the fact ` +
-    `that you stopped at your context limit, with a punch list of what's done and what's left for a fresh agent.`,
+    `Context limit: you're a sub-agent at ${k}k tokens. Stop now, even if the task is a few steps from done: ` +
+    `start no other step, finish or revert the edit in progress, then hand back your report, opening with the ` +
+    `fact that you stopped at your context limit, with a punch list of what's done and what's left for a fresh agent.`,
 }
 
 /** One member per thread: `{ ...threads, id }`. */
@@ -86,7 +90,7 @@ function check(t: ContextHeadsUpThread, bands: readonly (readonly [ContextHeadsU
 async function withNote<R extends { additionalContext?: string[] }>(
   $: EngineInterface,
   id: string,
-  shares: Shares,
+  { shares, notes }: Policy,
   out: R,
 ): Promise<R> {
   const { window } = (await $.session.usage()).context
@@ -98,7 +102,7 @@ async function withNote<R extends { additionalContext?: string[] }>(
   await update($, { ...threads, id }, t => (verdict = check(t ?? blank(), bands)).next)
   const { crossed, next: { tokens } } = verdict
   if (!crossed || tokens === null) return out
-  const note = (id === MAIN ? MAIN_NOTES : SUB_AGENT_NOTES)[crossed](
+  const note = notes[crossed](
     Math.round(tokens / 1000),
     Math.round((shares.ceiling * window) / 1000),
   )
@@ -106,11 +110,20 @@ async function withNote<R extends { additionalContext?: string[] }>(
 }
 
 export const register: Register = (on, options) => {
-  const shares: Shares = {
-    headsUp: Number(options.headsUpPercent) / 100,
-    overdue: Number(options.overduePercent) / 100,
-    ceiling: Number(options.ceilingPercent) / 100,
+  const main: Policy = {
+    shares: {
+      headsUp: Number(options.headsUpPercent) / 100,
+      overdue: Number(options.overduePercent) / 100,
+      ceiling: Number(options.ceilingPercent) / 100,
+    },
+    notes: MAIN_NOTES,
   }
+  const stop = Number(options.subAgentStopPercent) / 100
+  const subAgent: Policy = {
+    shares: { headsUp: Number(options.subAgentHeadsUpPercent) / 100, overdue: stop, ceiling: stop },
+    notes: SUB_AGENT_NOTES,
+  }
+  const policyFor = (id: string) => (id === MAIN ? main : subAgent)
 
   on('turn.step', async function* ($, e, next) {
     const step = yield* next(e)
@@ -130,6 +143,12 @@ export const register: Register = (on, options) => {
   })
 
   // PostToolBatch reaches a long turn between tool batches; UserPromptSubmit covers a crossing on a turn's last response.
-  on('classic.PostToolBatch', async ($, e, next) => withNote($, e.agent_id ?? MAIN, shares, await next(e)))
-  on('classic.UserPromptSubmit', async ($, e, next) => withNote($, e.agent_id ?? MAIN, shares, await next(e)))
+  on('classic.PostToolBatch', async ($, e, next) => {
+    const id = e.agent_id ?? MAIN
+    return withNote($, id, policyFor(id), await next(e))
+  })
+  on('classic.UserPromptSubmit', async ($, e, next) => {
+    const id = e.agent_id ?? MAIN
+    return withNote($, id, policyFor(id), await next(e))
+  })
 }

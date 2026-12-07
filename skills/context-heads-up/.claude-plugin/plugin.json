@@ -1,20 +1,20 @@
 {
   "name": "context-heads-up",
-  "version": "0.1.0",
-  "description": "Tells each thread when its context passes set shares of the model's window: the main thread to compact at a pause, a sub-agent to wrap up and hand back",
+  "version": "0.2.0",
+  "description": "Tells each thread when its context passes set shares of the model's window: the main thread to compact at a pause, a sub-agent to wrap up and then stop and hand back",
   "author": { "name": "cyanheads", "url": "https://github.com/cyanheads" },
   "types": "./types/index.d.ts",
   "userConfig": {
     "headsUpPercent": {
       "type": "number",
       "title": "Heads-up at (% of window)",
-      "description": "Share of the model's context window at which a thread gets its first note: the main thread to look for a pause to compact, a sub-agent to wrap up.",
+      "description": "Share of the model's context window at which the main thread gets its first note, to look for a pause to compact.",
       "default": 50
     },
     "overduePercent": {
       "type": "number",
       "title": "Overdue at (% of window)",
-      "description": "Share of the window at which a thread gets the overdue note.",
+      "description": "Share of the window at which the main thread gets the overdue note.",
       "default": 55
     },
     "ceilingPercent": {
@@ -22,6 +22,18 @@
       "title": "Never past (% of window)",
       "description": "The ceiling the main thread's overdue note names as the point never to pass.",
       "default": 60
+    },
+    "subAgentHeadsUpPercent": {
+      "type": "number",
+      "title": "Sub-agent heads-up at (% of window)",
+      "description": "Share of the window at which a sub-agent is told to finish what it's on and start nothing large.",
+      "default": 60
+    },
+    "subAgentStopPercent": {
+      "type": "number",
+      "title": "Sub-agent stop at (% of window)",
+      "description": "Share of the window at which a sub-agent is told to stop and hand back its report, however close the task is.",
+      "default": 70
     }
   }
 }

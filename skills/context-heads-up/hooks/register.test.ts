@@ -90,18 +90,22 @@ describe('main thread', () => {
 })
 
 describe('sub-agents', () => {
-  test('read their own figure, get the sub-agent notes, and keep their own bands', async ($, on) => {
+  test('read their own figure, get the sub-agent notes at 60% and a hard stop at 70%', async ($, on) => {
     const { respond, batch } = engine(on)
     await respond($, 520_000)
-    await respond($, 100_000, 'a1')
+    await respond($, 560_000, 'a1')
     expect(await batch($, 'a1')).toEqual([])
-    await respond($, 510_000, 'a1')
+    await respond($, 610_000, 'a1')
     const [note] = await batch($, 'a1')
-    expect(note).toStartWith("Context heads-up: you're a sub-agent at 510k tokens")
+    expect(note).toStartWith("Context heads-up: you're a sub-agent at 610k tokens")
+    expect(note).toContain('Past 700k you stop')
     expect(note).not.toContain('compact-prep')
     expect(await batch($, 'a1')).toEqual([])
-    await respond($, 552_000, 'a1')
-    expect(await batch($, 'a1')).toEqual([expect.stringMatching(/^Context overdue: you're a sub-agent at 552k tokens/)])
+    await respond($, 690_000, 'a1')
+    expect(await batch($, 'a1')).toEqual([])
+    await respond($, 702_000, 'a1')
+    const [stop] = await batch($, 'a1')
+    expect(stop).toStartWith("Context limit: you're a sub-agent at 702k tokens. Stop now, even if the task is a few steps from done")
     expect(await batch($)).toEqual([expect.stringMatching(/^Context heads-up: this thread is at 520k tokens\./)])
   })
 
@@ -136,6 +140,18 @@ describe('window scaling', () => {
       const [overdue] = await batch($)
       expect(overdue).toStartWith('Context overdue: this thread is at 810k tokens.')
       expect(overdue).toContain('never past 900k')
+    },
+  )
+
+  test(
+    "a sub-agent's shares come from its own options",
+    { options: { subAgentHeadsUpPercent: 40, subAgentStopPercent: 45 } },
+    async ($, on) => {
+      const { respond, batch } = engine(on)
+      await respond($, 410_000, 'a1')
+      expect(await batch($, 'a1')).toEqual([expect.stringMatching(/^Context heads-up: you're a sub-agent at 410k tokens/)])
+      await respond($, 451_000, 'a1')
+      expect(await batch($, 'a1')).toEqual([expect.stringMatching(/^Context limit: you're a sub-agent at 451k tokens/)])
     },
   )
 })
