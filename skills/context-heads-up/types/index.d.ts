@@ -1,4 +1,4 @@
-/** The bands a thread can be noted for: the heads-up, then overdue (a sub-agent's hard stop). */
+/** The bands a thread can be noted for: the heads-up, then overdue. */
 export type ContextHeadsUpBand = 'heads-up' | 'overdue'
 
 /**

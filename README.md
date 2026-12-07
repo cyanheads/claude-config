@@ -76,7 +76,7 @@ Mods are Claude Code plugins that hook into the running session. These two load 
 
 | Mod | What it does |
 |:---|:---|
-| `context-heads-up` | Tells each thread when its context passes a share of the model's window: the main thread to compact at a pause, a sub-agent to wrap up and then stop and hand back. Thresholds default to 50, 55, and 60% for the main thread and 60 and 70% for sub-agents, and are configurable |
+| `context-heads-up` | Tells each thread when its context passes a share of the model's window: the main thread to compact at a pause, a sub-agent to wrap up and hand back. Thresholds default to 50, 55, and 60% for the main thread and 60 and 70% for sub-agents, and are configurable |
 | `self-compact` | Gives the main thread a tool to compact itself at a pause it picks, then resume from a line it wrote or wait for you |
 
 Together they replace auto-compact, so a thread compacts between tasks instead of in the middle of one.

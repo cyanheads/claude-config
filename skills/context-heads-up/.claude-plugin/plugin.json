@@ -1,7 +1,7 @@
 {
   "name": "context-heads-up",
   "version": "0.2.0",
-  "description": "Tells each thread when its context passes set shares of the model's window: the main thread to compact at a pause, a sub-agent to wrap up and then stop and hand back",
+  "description": "Tells each thread when its context passes set shares of the model's window: the main thread to compact at a pause, a sub-agent to wrap up and hand back",
   "author": { "name": "cyanheads", "url": "https://github.com/cyanheads" },
   "types": "./types/index.d.ts",
   "userConfig": {
@@ -32,7 +32,7 @@
     "subAgentStopPercent": {
       "type": "number",
       "title": "Sub-agent stop at (% of window)",
-      "description": "Share of the window at which a sub-agent is told to stop and hand back its report, however close the task is.",
+      "description": "Share of the window at which a sub-agent gets the overdue note, to stop and hand back its report.",
       "default": 70
     }
   }
