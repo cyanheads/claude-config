@@ -50,14 +50,16 @@ Relative target, so it survives a clone anywhere. **Exception:** a package that 
 ```markdown
 | When the ask is | Do this |
 |:---|:---|
-| "deploy", "ship it", "push it live" | Read `docs/release.md` — the gate is `bun run check`, then `bun run deploy` |
+| "deploy", "ship it", "push it live" | Follow the release steps below, run `bun run deploy` and verify the live build and GitHub Release |
 | "regenerate the schema" | `bun run codegen` — never hand-edit `src/generated/` |
 | "add a new <thing>" | Copy `src/<domain>/<example>.ts`; register it in `src/<domain>/index.ts` |
 ```
 
 Trigger phrases are the words the user actually says, including the sloppy ones. That table is what makes a repeat request cost one lookup instead of a rediscovery.
 
-**Commit stance** — whether this repo commits and pushes freely or waits to be asked, and the gate that must pass first. Say it explicitly; the default is "hand back a dirty tree."
+**Commit stance** — state which commits, pushes, deployments and releases the user has authorized and which gate must pass. Without a grant, leave the diff for review.
+
+For a versioned project, include the release rule in `CLAUDE.md`. Name the actual version files, changelog command, release workflow and production check. Before finishing substantial changes or a production deploy, review the full diff since the last release, including work already pushed. Release changed behavior once per batch. Every version bump gets a dated changelog entry, an annotated tag and a GitHub Release. Verify the remote tag and published notes, plus the live build when deployed. Reuse the release for an unchanged redeploy.
 
 ## Skills
 

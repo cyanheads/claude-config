@@ -1,13 +1,12 @@
 ---
 name: git-wrapup
 description: >
-  Land working-tree changes as a stack of logical commits — grouped by concern, versioned and tagged when
-  the project is versioned. The default git standard for any project that does not carry its own
-  git-wrapup skill; a project-local one always wins. Stops at "committed locally" unless the project's
-  own release flow says push is the release.
+  Wrap up commits, pushes and releases when a project has no local git-wrapup skill.
+  Before finishing substantial work or a production deployment, check for unreleased changes
+  even on a clean branch. Pair each version bump with a changelog, annotated tag and GitHub Release.
 metadata:
   author: cyanheads
-  version: "1.3"
+  version: "1.4"
   type: workflow
 ---
 
@@ -17,15 +16,21 @@ A project's own `git-wrapup` (`skills/git-wrapup/SKILL.md`, or under `.claude/sk
 
 This skill is the fallback — the standards that hold in every repo, with no project-specific machinery assumed. Anything a framework adds (registry publishes, container images, bundle artifacts) lives in that framework's own skill, never here.
 
-## Before anything: was a commit actually requested?
+## Before finishing work or deploying
 
-A commit is never the default end state of a task. Do the work, then hand back a working tree for review — unless the user asked for the commit in their own words ("commit this", "commit and push", a wrap-up or release request). "Fix this", "make the changes", "apply your recommendations", and "ship it" ask for the work, not the commit. When in doubt, stop at a clean diff and say so.
+Check the user's request and standing grants for commit, push and release authority. Respect local-only requests, explicit holds and project approval gates. Without commit authority, hand back the diff for review. A request to edit alone grants no git writes.
+
+For a versioned project, compare the working tree and all landed commits with the last release on this line. Check the manifest, changelog, local and remote tags, and GitHub Releases. A clean branch or a successful deploy can still be ahead of the last release.
+
+- Release a completed batch of substantial user-facing changes once. A production deploy of changed behavior qualifies, including a static site or private app. Skip a bump for docs, CI, internal housekeeping or a redeploy of unchanged code alone.
+- Every version bump gets a dated changelog entry, an annotated tag and, on GitHub, a published Release. If the bump already landed, verify the release commit and finish only the missing steps. Never bump twice to repair a missing tag or Release.
+- Plan the version before deployment so the deployed build and tag agree. If production is already ahead, compare the tagged build with production and redeploy only if the output changed and deployment is authorized.
 
 ## Pre-commit gate
 
 A commit means the work is ready, not that the edits are done. Every item true before staging anything:
 
-- [ ] **Changes exist** — uncommitted files, or commits since the last tag
+- [ ] **Work remains** — uncommitted files, unreleased commits or an incomplete release
 - [ ] **Work is complete** — no half-finished unit, no TODO placeholder, no "test later"
 - [ ] **Nothing that shouldn't ship** — no secrets, `.env` files, keys, or credentials; no large binaries or build output the repo doesn't track by convention; no scratch, debug, or log files
 - [ ] **The project's own gates pass** — discover them, don't assume: `package.json` scripts (`check`, `devcheck`, `typecheck`, `lint`, `test`, `build`), a Makefile, or the CI workflow. Run what exists, raw, and read the output — a zero exit with warnings printed is not a clean gate
@@ -56,7 +61,7 @@ Diff against `HEAD`, not the index: plain `git diff` omits staged changes, so a 
 
 **Ship only finished work no one is still writing.** Uncommitted changes outside the work you were asked to land are candidates, not automatic exclusions: git records no author for them, so judge each from the evidence. A complete, safe change that has sat idle for hours folds in as its own commit. A change this run didn't make, modified in the last few minutes (check mtimes) or visibly half-done, may belong to a session still writing it: leave it uncommitted and report it, since committing it would ship work in progress and leave its writer editing on top of a commit. Anything unsafe or secret-bearing stays out regardless.
 
-Clean tree with nothing since the last tag → halt, nothing to wrap up.
+With a clean tree and no new commits since the last tag, verify the corresponding GitHub Release before stopping. For a missing release, resume at step 8 after checking the tag and its commit.
 
 ### 2. Group by concern
 
@@ -98,9 +103,9 @@ Rules:
 
 ### 4. Versioned projects: bump, then release commit on top
 
-Skip this entire step for content repos, config repos, and anything with no version to declare.
+Skip steps 4–5 for unversioned projects and batches that need no release. If the intended version is already committed, verify it and resume at the first missing step.
 
-The bump magnitude is the user's to set — apply a documented floor when one exists, otherwise surface the choice rather than picking. Update every file that declares a version (`package.json` at minimum; also any README badge, manifest, or doc that pins one), then grep the old version string to catch stragglers — historical changelog entries are correct as-is, everything else should match. If the lockfile records the package's own version (`package-lock.json` does), regenerate it through the package manager so it matches too.
+Use the user's version or the project's versioning rules. Otherwise default to a patch for fixes and performance work, a minor for new capabilities, and a major for breaking changes on a stable line. Confirm ambiguous compatibility changes. Update the manifest, README badge and other current version declarations. Search for the old version, preserving historical entries. Regenerate the lockfile if it records the project's own version.
 
 **Changelog.** A project with a `changelog/` directory of per-version files keeps its source of truth there: author `changelog/<major.minor>.x/<version>.md` — frontmatter `summary` (≤350 chars, quoted, single line) plus `breaking` / `security` flags — then regenerate the rollup with the project's `changelog:build` script. `CHANGELOG.md` is generated; never hand-edit it. Format reference: `changelog/template.md` in the project, or the `new-project` skill's `references/changelog.md`. A project with a single hand-maintained `CHANGELOG.md` gets a new dated version section at the top, same section order (Added, Changed, Deprecated, Removed, Fixed, Security), same one-sentence-per-bullet discipline.
 
@@ -108,10 +113,14 @@ Version bump, changelog entry, and regenerated artifacts land in a **single rele
 
 Exception: for a small release that is one cohesive change, the version files may ride with the work in one commit whose subject leads with the version. The failure to avoid is the inverse — a multi-concern diff collapsed into one release commit.
 
+Run the project's gate on the versioned tree and rebuild any affected artifacts before tagging.
+
 ### 5. Annotated tag
 
+Check the tag locally and on the remote. Reuse a matching annotated tag at the verified release commit. Stop on a conflicting tag and report both SHAs. Create a missing tag at the release commit, which can predate HEAD when resuming a release.
+
 ```bash
-git tag -a v<version> --cleanup=whitespace -F <message-file>
+git tag -a v<version> --cleanup=whitespace -F <message-file> <release-commit>
 ```
 
 Write the message to a file outside the repo with the file-writing tool, pass it with `-F`, and delete the file once the tag exists. Markdown passed as a shell argument breaks silently: inside double quotes every backticked span runs as command substitution and vanishes from the release notes, and an apostrophe ends a single-quoted string early.
@@ -125,18 +134,20 @@ The tag is a **headline digest**, not a changelog mirror: a subject line omittin
 ```bash
 git log --oneline -8     # work commits, release commit on top
 git status               # clean, apart from changes reported as excluded in step 1
-git show v<version> --stat | head -20    # tag points at HEAD
+git show v<version> --stat | head -20    # for a release, check the intended commit
 ```
 
 ### 7. Update tracked issues
 
-Comment on each issue this work addresses with what landed and the commit SHAs, backlinked as needed. Closing an issue stays a separate, deliberate step.
+Check existing comments first. Record what landed and the commit SHAs once per issue. Closing an issue stays a separate, deliberate step.
 
-### 8. Push only if the project says so
+### 8. Push and verify the release
 
-Default: **stop here.** Committed and tagged locally, nothing pushed — the user reviews, and a separate release step handles publishing.
+Follow the user's instructions and the project's standing grants. If a required push or release lacks authorization, identify the pending action. Keep registry publishing, production deployment and visibility changes under their own grants.
 
-Push as part of this flow only when the project's own rules say push is the release (a deploy-on-push site, a repo consumed by tag) or the user asked for it. Then `git push --follow-tags`, and confirm the deploy or release surface actually came up.
+Push the intended branch and, for a release, only its version tag. Verify the remote tag resolves to the release commit. On GitHub, check for an existing Release first, including any created by automation. Preserve intentional drafts and prereleases.
+
+For a missing Release, run `gh release create v<version> --verify-tag --notes-from-tag --title "v<version>: <tag subject>"` with the project’s title format. Set the title explicitly because `--notes-from-tag` can leave it blank. Read back the published tag, title, notes and URL with `gh release view v<version>`. Confirm the deployed build if applicable and include the Release URL in the handoff.
 
 **If the push is rejected, never force-push.** For an untagged push, `git pull --rebase`, re-run the gate, and retry. For a tagged release, halt and report instead: rebasing replaces the commits and leaves the tag pointing at one that is no longer on the branch, and moving a tag needs explicit authorization.
 
@@ -148,11 +159,12 @@ Push as part of this flow only when the project's own rules say push is the rele
 - **Never `--no-verify`** — a failing hook is a red gate. When a pre-commit hook fails, the commit did not happen: fix the cause and commit again, never `--amend`, which would rewrite the previous commit. When a hook reformats files, re-stage those paths before retrying
 - **Never git worktrees** — not the shell command, not an agent isolation flag, not an MCP tool
 - Never edit a file to shape how its diff will look before staging — that's the signal to rethink the commit structure, not to massage the file
-- If `v<version>` already exists as a tag, **halt and report** — the version string, the existing tag's SHA, and current HEAD. Never move or delete a tag without explicit authorization
+- Never move or delete an existing tag without explicit authorization
 
 ## Checklist
 
-- [ ] A commit was actually requested
+- [ ] Commit, push and release scope checked against the request and standing grants
+- [ ] Full change since the previous release reviewed, including pushes and production deploys
 - [ ] No project-local `git-wrapup` skill that should have been followed instead
 - [ ] On the branch the project's flow expects; not a detached HEAD
 - [ ] Diff and every untracked file reviewed end-to-end
@@ -160,8 +172,8 @@ Push as part of this flow only when the project's own rules say push is the rele
 - [ ] Project gates run raw and green; no hook bypassed
 - [ ] Work grouped by concern, foundations first; no file split across commits
 - [ ] Every commit has a one-or-two-line body; no trailers, no marketing adjectives
-- [ ] Versioned projects: changelog entry authored in the project's own format (per-version file + regenerated rollup, or a new dated section), version bumped everywhere it's declared (lockfile included when it records it), release commit on top
-- [ ] Annotated tag with a headline-digest message passed via `-F` (if the project tags)
-- [ ] Working tree clean apart from reported exclusions, tag points at HEAD
+- [ ] For a release, version declarations and dated changelog agree with the release commit
+- [ ] Annotated tag resolves to the release commit and the published GitHub Release matches its notes
+- [ ] Working tree clean apart from reported exclusions, deployed build verified where applicable
 - [ ] Each addressed issue commented with what landed and the commit SHAs
 - [ ] Nothing pushed unless the project's flow or the user called for it; no force-push

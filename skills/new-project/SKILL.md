@@ -3,7 +3,8 @@ name: new-project
 description: >
   Stand up a new project from nothing — directory, git, modular skeleton, README, CLAUDE.md +
   AGENTS.md, directory-based changelog, GitHub repo with description and topics, initial commit
-  and push. Use when a project does not exist yet and the user asks to start, create, scaffold,
+  and push, plus the first release for a working project. Use when a project does not exist yet
+  and the user asks to start, create, scaffold,
   bootstrap, spin up, or set up one. Triggers: "new project", "start a new project", "create a
   new repo", "spin up a repo", "scaffold <name>", "bootstrap <name>", "set up a project for X",
   "make this a real project", "init a repo", "let's build X" when there is no repo yet.
@@ -11,7 +12,7 @@ description: >
   which bakes these conventions in; stop and use that path instead.
 metadata:
   author: cyanheads
-  version: "1.1"
+  version: "1.2"
   type: workflow
 ---
 
@@ -23,7 +24,7 @@ Not this skill:
 
 | Situation | Go instead |
 |:---|:---|
-| Repo already exists | Just do the work; `polish`/`git-wrapup` for shipping |
+| Repo already exists | Use the project's release workflow or `git-wrapup` before finishing substantial changes or a production deploy |
 | **An MCP server** — or anything else whose framework owns the scaffold | **Stop.** Run the framework's scaffolder (`bunx @cyanheads/mcp-ts-core init <name>` for MCP servers), then follow **its** setup skill — this skill's conventions are already baked in there |
 | One-off script, throwaway analysis | Scratchpad file. A repo is not the answer to every task |
 
@@ -39,7 +40,7 @@ Everything below has a default, so a scaffold rarely needs to stall. Ask **one**
 | License | Apache-2.0 for public, none needed for private |
 | Runtime | Bun + TypeScript. Python → `uv` |
 | Version | `0.1.0` |
-| Publishes? | No, unless said otherwise — that decides npm metadata, badges, and whether the changelog ships in the package |
+| Publish to a package registry? | Only on request. GitHub Releases also apply to apps, sites and private projects |
 
 ## 1 — Directory and git
 
@@ -142,7 +143,7 @@ Don't add Dependabot config or CI workflows by reflex: a workflow that re-runs t
 
 ## 5 — Initial commit and push
 
-A new-project request **authorizes** the scaffold commit, the repo creation, and the initial push — that is what "set up the repo" means. It does not authorize any commit after that one; from there the standing rule applies (commit only when asked).
+A new-project request **authorizes** the scaffold commit, repo creation and initial push. Check the user's request and standing grants for further commits, pushes and releases.
 
 Run the gate, then read what's about to be staged before staging it:
 
@@ -161,6 +162,8 @@ git push -u origin main
 
 Then verify the surface actually came up — the repo page, the description, the topics, the README rendering.
 
+**First release.** Leave a bare scaffold untagged. When the task delivers a working version or puts it into production, follow the project release workflow or `git-wrapup` before finishing. Use the initial version if still unreleased. Update its dated changelog to describe what shipped, regenerate the index and run the gate on the finished tree. Verify the annotated tag and published GitHub Release against that commit. Keep private repos private.
+
 ## 6 — Register it
 
 A new repo that nothing points at is invisible next session. Same turn: add it wherever the environment tracks projects — a workspace `CLAUDE.md` repo list, an inventory or catalog file, a dashboard's source data — following each list's own admission rule. Some lists take only standing infrastructure; a one-off or creative project that doesn't qualify stays out, and its own `CLAUDE.md` is enough. If the project earns a standing commit grant or a gate command a future session must know, that goes in the same edit.
@@ -174,8 +177,9 @@ A new repo that nothing points at is invisible next session. Same turn: add it w
 - [ ] Gate command exists and passes on the empty scaffold
 - [ ] Staged paths reviewed before the scaffold commit
 - [ ] README follows `references/readme.md`
-- [ ] `CLAUDE.md` written for a cold agent; `AGENTS.md` symlink in place
+- [ ] `CLAUDE.md` names the gate, commit authority and release steps, including what follows a deploy. `AGENTS.md` points to it
 - [ ] `changelog/template.md`, `changelog/0.1.x/0.1.0.md`, generated `CHANGELOG.md`, builder script + `changelog:build` / `changelog:check` scripts
 - [ ] Description string identical in `package.json`, README tagline, repo description
 - [ ] Repo created with description + topics; public repos have secret scanning, push protection, and private vulnerability reporting on; initial commit pushed; surface verified
+- [ ] For a delivered first version, verify the changelog, remote annotated tag, GitHub Release and any live build, or report the specific step still awaiting authorization
 - [ ] Project registered wherever the environment tracks repos, per each list's admission rule

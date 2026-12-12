@@ -58,8 +58,8 @@ This starts Claude Code on the `~/.claude-cyanheads/` profile. Plain `claude` ke
 
 | Skill | What it does |
 |:---|:---|
-| `new-project` | Scaffolds a new repo: skeleton, README, CLAUDE.md, changelog, GitHub repo, first push |
-| `git-wrapup` | Lands working-tree changes as a stack of logical commits, versioned and tagged where the project is |
+| `new-project` | Sets up a GitHub repo, project docs and changelog, and covers the first working release |
+| `git-wrapup` | Groups commits by concern, checks for unreleased changes after a deploy and verifies the version, tag and GitHub Release |
 | `code-simplifier` | Runs a cleanup pass over uncommitted changes or a named path |
 | `compact-prep` | Saves a snapshot of session state before a context compaction, then triggers it |
 | `github-cli` | `gh` workflows for PRs, issues, CI, and releases |
